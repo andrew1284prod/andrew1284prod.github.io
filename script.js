@@ -185,77 +185,49 @@
     { src: "assets/ryo-real/ryo-cat.png", en: "nya. the bass goes nya now.", ru: "ня. бас теперь мяукает." },
     { src: "assets/ryo-real/ryo-sleepy.png", en: "shh. i'm practicing looking busy.", ru: "тсс. я практикуюсь выглядеть занятой." }
   ];
-  var SECRET = {
-    en: "secret level unlocked: there is no money here either. hi-five for finding it.",
-    ru: "секретный уровень: денег здесь тоже нет. пять за находчивость."
-  };
-  var BASS_NOTES = [82.41, 82.41, 98.0, 110.0, 82.41, 123.47, 98.0, 196.0];
-  var audioCtx = null;
-
-  function playBassNote(step) {
-    try {
-      var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!audioCtx) audioCtx = new Ctx();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      var t = audioCtx.currentTime;
-      var osc = audioCtx.createOscillator();
-      var gain = audioCtx.createGain();
-      var freq = BASS_NOTES[step % BASS_NOTES.length];
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, t);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.94, t + 0.22);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-      osc.connect(gain).connect(audioCtx.destination);
-      osc.start(t);
-      osc.stop(t + 0.3);
-    } catch (e) { /* silent sticker, still a sticker */ }
-  }
-
-  var buddyBtn = document.getElementById("ryoBuddy");
   var buddyImg = document.getElementById("ryoBuddyImg");
   var buddySpeech = document.getElementById("ryoSpeech");
   var buddyIndex = 0;
-  var buddyClicks = 0;
+  var BUDDY_ANIMS = ["ryo-anim-pop", "ryo-anim-flip", "ryo-anim-bounce", "ryo-anim-wiggle"];
 
   function updateRyoSpeech() {
-    if (!buddySpeech || buddySpeech.hidden) return;
-    buddySpeech.textContent = buddyClicks === 7 ? SECRET[lang] : RYO[buddyIndex][lang];
+    if (buddySpeech) buddySpeech.textContent = RYO[buddyIndex][lang];
   }
 
-  if (buddyBtn && buddyImg && buddySpeech) {
-    buddyBtn.addEventListener("click", function () {
-      buddyClicks += 1;
-      buddyIndex = (buddyIndex + 1) % RYO.length;
+  function advanceBuddy() {
+    buddyIndex = (buddyIndex + 1) % RYO.length;
+    if (buddyImg) {
       buddyImg.src = RYO[buddyIndex].src;
-      buddySpeech.hidden = false;
-      updateRyoSpeech();
-      buddyBtn.classList.remove("ryo-pop");
-      void buddyBtn.offsetWidth;
-      buddyBtn.classList.add("ryo-pop");
-      playBassNote(buddyClicks);
-      if (buddyClicks === 7) {
-        document.documentElement.classList.add("ryo-party");
-        setTimeout(function () { document.documentElement.classList.remove("ryo-party"); }, 1800);
-      }
-    });
+      BUDDY_ANIMS.forEach(function (c) { buddyImg.classList.remove(c); });
+      void buddyImg.offsetWidth;
+      buddyImg.classList.add(BUDDY_ANIMS[buddyIndex % BUDDY_ANIMS.length]);
+    }
+    updateRyoSpeech();
+    if (buddySpeech) {
+      buddySpeech.classList.remove("speech-pop");
+      void buddySpeech.offsetWidth;
+      buddySpeech.classList.add("speech-pop");
+    }
   }
 
-  var cardBtn = document.getElementById("ryoCardBtn");
-  var cardImg = document.getElementById("ryoCardImg");
-  var cardIndex = 2;
-  if (cardBtn && cardImg) {
-    cardBtn.addEventListener("click", function () {
-      cardIndex = (cardIndex + 1) % RYO.length;
-      cardImg.src = RYO[cardIndex].src;
-      cardBtn.classList.remove("ryo-pop");
-      void cardBtn.offsetWidth;
-      cardBtn.classList.add("ryo-pop");
-      playBassNote(cardIndex + 2);
-    });
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion) setInterval(advanceBuddy, 3000);
+
+  /* ---------- wallpaper release: hero art falls out to the page on first scroll ---------- */
+  var wallpaperReleased = false;
+  function releaseWallpaper(animate) {
+    if (wallpaperReleased) return;
+    wallpaperReleased = true;
+    if (animate && !reducedMotion) {
+      document.body.classList.add("hero-stretch");
+      setTimeout(function () { document.body.classList.remove("hero-stretch"); }, 700);
+    }
+    document.body.classList.add("wallpaper-released");
   }
+  window.addEventListener("scroll", function () {
+    if (window.scrollY > 50) releaseWallpaper(true);
+  }, { passive: true });
+  if (window.scrollY > 50) releaseWallpaper(false);
 
   /* ---------- scroll reveal ---------- */
   if ("IntersectionObserver" in window) {
