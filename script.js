@@ -255,6 +255,9 @@
         tearEl.style.transform = "translateY(" + (g * 260).toFixed(0) + "px) scale(" + (1 - g * 0.4).toFixed(2) + ")";
       }
     }
+    var scaleY = 1;
+    if (p > 0) scaleY = 1 + 0.08 * smooth(clamp01(p / CRACK));
+    heroEl.style.transform = p === 0 ? "" : "scale(1," + scaleY.toFixed(3) + ")";
     if (cut) {
       heroEl.style.clipPath = TEAR_CLIP;
       if (heroArtEl) heroArtEl.style.clipPath = "inset(0 0 28.5% 0)";
