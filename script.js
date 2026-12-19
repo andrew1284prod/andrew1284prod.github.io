@@ -18,7 +18,6 @@
     });
     if (langToggle) langToggle.textContent = lang === "ru" ? "EN" : "RU";
     renderRepos();
-    updateRyoSpeech();
   }
 
   if (langToggle) {
@@ -179,45 +178,38 @@
 
   /* ---------- Ryo easter eggs ---------- */
   var RYO = [
-    { src: "assets/ryo-real/ryo-bass.png", en: "hey. i'm ryo — the bassist of this page.", ru: "привет. я рё — басистка этой страницы." },
-    { src: "assets/ryo-real/ryo-happy.png", en: "shh. secret stash of riffs in here.", ru: "тсс. тут секретный запас риффов." },
-    { src: "assets/ryo-real/ryo-tea.png", en: "tea first. projects later.", ru: "сначала чай. потом проекты." },
-    { src: "assets/ryo-real/ryo-cat.png", en: "nya. the bass goes nya now.", ru: "ня. бас теперь мяукает." },
-    { src: "assets/ryo-real/ryo-sleepy.png", en: "shh. i'm practicing looking busy.", ru: "тсс. я практикуюсь выглядеть занятой." }
+    "assets/ryo-real/ryo-bass.png",
+    "assets/ryo-real/ryo-happy.png",
+    "assets/ryo-real/ryo-tea.png",
+    "assets/ryo-real/ryo-cat.png",
+    "assets/ryo-real/ryo-sleepy.png"
   ];
   var buddyImg = document.getElementById("ryoBuddyImg");
-  var buddySpeech = document.getElementById("ryoSpeech");
   var buddyIndex = 0;
   var BUDDY_ANIMS = ["ryo-anim-pop", "ryo-anim-flip", "ryo-anim-bounce", "ryo-anim-wiggle"];
 
-  function updateRyoSpeech() {
-    if (buddySpeech) buddySpeech.textContent = RYO[buddyIndex][lang];
-  }
-
   function advanceBuddy() {
     buddyIndex = (buddyIndex + 1) % RYO.length;
-    if (buddyImg) {
-      buddyImg.src = RYO[buddyIndex].src;
-      BUDDY_ANIMS.forEach(function (c) { buddyImg.classList.remove(c); });
-      void buddyImg.offsetWidth;
-      buddyImg.classList.add(BUDDY_ANIMS[buddyIndex % BUDDY_ANIMS.length]);
-    }
-    updateRyoSpeech();
-    if (buddySpeech) {
-      buddySpeech.classList.remove("speech-pop");
-      void buddySpeech.offsetWidth;
-      buddySpeech.classList.add("speech-pop");
-    }
+    if (!buddyImg) return;
+    buddyImg.src = RYO[buddyIndex];
+    BUDDY_ANIMS.forEach(function (c) { buddyImg.classList.remove(c); });
+    void buddyImg.offsetWidth;
+    buddyImg.classList.add(BUDDY_ANIMS[buddyIndex % BUDDY_ANIMS.length]);
   }
 
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reducedMotion) setInterval(advanceBuddy, 3000);
 
-  /* ---------- scroll-scrubbed wallpaper release (fully reversible) ---------- */
+  /* ---------- scroll-scrubbed paper tear + wallpaper flow (reversible) ---------- */
   var heroEl = document.querySelector(".hero");
   var tearEl = document.querySelector(".hero-tear");
+  var crackEl = document.querySelector(".hero-crack");
+  var heroArtEl = document.querySelector(".hero-art");
   var pageWallpaperEl = document.querySelector(".wallpaper");
-  var SCROLL_RANGE = 420;
+  var SCROLL_RANGE = (window.innerHeight || 800) * 1.25;
+  var HOLD = 0.4, CRACK = 0.55, TEAR = 0.7;
+  var TEAR_CLIP = "polygon(0 0, 100% 0, 100% 71.5%, 0% 71.5%)";
+  var cutSticky = false;
 
   function clamp01(v) { return Math.max(0, Math.min(1, v)); }
   function smooth(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
@@ -225,44 +217,46 @@
   function applyScrollFx() {
     if (!heroEl) return;
     var y = window.scrollY || 0;
+    if (y <= 0) cutSticky = false;
+    var p = clamp01(y / SCROLL_RANGE);
+    if (y > 0 && p >= TEAR) cutSticky = true;
+    var cut = cutSticky;
     if (reducedMotion) {
-      var flowR = y > 50 ? 1 : 0;
-      heroEl.style.transform = "";
-      heroEl.style.clipPath = "";
-      heroEl.style.setProperty("--hero-art-fade", flowR);
-      if (pageWallpaperEl) pageWallpaperEl.style.opacity = flowR;
-      if (tearEl) tearEl.style.opacity = 0;
+      cut = y > 50;
+      if (crackEl) crackEl.style.opacity = "0";
+      if (tearEl) { tearEl.style.opacity = "0"; tearEl.style.transform = "none"; }
+      if (cut) {
+        heroEl.style.clipPath = TEAR_CLIP;
+        if (heroArtEl) heroArtEl.style.clipPath = "inset(0 0 28.5% 0)";
+        if (pageWallpaperEl) pageWallpaperEl.style.display = "block";
+      } else {
+        heroEl.style.clipPath = "";
+        if (heroArtEl) heroArtEl.style.clipPath = "";
+        if (pageWallpaperEl) pageWallpaperEl.style.display = "none";
+      }
       return;
     }
-    var p = clamp01(y / SCROLL_RANGE);
-    var stretchP = smooth(p / 0.55);
-    var tearP = clamp01((p - 0.55) / 0.25);
-    var flowP = smooth((p - 0.78) / 0.22);
-    var scaleY;
-    if (p < 0.55) {
-      scaleY = 1 + 0.18 * stretchP;
-    } else if (p < 0.8) {
-      scaleY = 1.18 - 0.21 * tearP;
-    } else {
-      scaleY = 0.97 + 0.03 * smooth((p - 0.8) / 0.2);
-    }
-    heroEl.style.transform = p === 0 ? "" : "scale(1," + scaleY.toFixed(4) + ")";
-    heroEl.style.clipPath = "";
-    heroEl.style.setProperty("--hero-art-fade", flowP.toFixed(3));
-    if (pageWallpaperEl) pageWallpaperEl.style.opacity = flowP.toFixed(3);
+    var crackP = smooth(clamp01((p - HOLD) / (CRACK - HOLD)));
+    var tearP = clamp01((p - CRACK) / (TEAR - CRACK));
+    if (crackEl) crackEl.style.opacity = cut ? "1" : crackP.toFixed(3);
     if (tearEl) {
-      tearEl.style.top = (heroEl.offsetTop + heroEl.offsetHeight - 18) + "px";
-      if (tearP <= 0) {
-        // the pulled-down pinch tip growing out of the hero's bottom edge
-        tearEl.style.opacity = (stretchP * 0.95).toFixed(3);
-        tearEl.style.transform = "translateX(-50%) scaleY(" + (0.35 + 0.85 * stretchP).toFixed(3) + ")";
-      } else if (tearP < 1) {
-        // torn piece flies away while the hero snaps back
-        tearEl.style.opacity = (1 - tearP * 0.55).toFixed(3);
-        tearEl.style.transform = "translateX(-50%) translateY(" + (tearP * 180).toFixed(1) + "px) rotate(" + (tearP * 11).toFixed(1) + "deg) scaleY(" + (1.2 - tearP * 0.2).toFixed(3) + ")";
+      if (tearP < 1) {
+        tearEl.style.opacity = tearP.toFixed(3);
+        tearEl.style.transform = "none";
       } else {
-        tearEl.style.opacity = 0;
+        var g = clamp01((p - TEAR) / (1 - TEAR));
+        tearEl.style.opacity = (1 - g).toFixed(3);
+        tearEl.style.transform = "translateY(" + (g * 260).toFixed(0) + "px) scale(" + (1 - g * 0.4).toFixed(2) + ")";
       }
+    }
+    if (cut) {
+      heroEl.style.clipPath = TEAR_CLIP;
+      if (heroArtEl) heroArtEl.style.clipPath = "inset(0 0 28.5% 0)";
+      if (pageWallpaperEl) pageWallpaperEl.style.display = "block";
+    } else {
+      heroEl.style.clipPath = "";
+      if (heroArtEl) heroArtEl.style.clipPath = "";
+      if (pageWallpaperEl) pageWallpaperEl.style.display = "none";
     }
   }
 
