@@ -220,6 +220,7 @@
     if (!heroPanel || exploded) return;
     exploded = true;
     heroPanel.classList.add("shattering");
+    heroPanel.style.backgroundImage = "none";
     if (reducedMotion) {
       document.body.classList.add("wallpaper-revealed");
       heroPanel.classList.add("hero-gone");
@@ -245,12 +246,7 @@
     var cols = 7, rows = 5;
     var shardW = heroW / cols;
     var shardH = heroH / rows;
-    var computed = getComputedStyle(heroPanel);
-    var bgImage = computed.backgroundImage;
-    // lock background to hero pixel box so each shard lines up
-    var bgSize = heroW + "px " + heroH + "px";
-    var bgPosX = computed.backgroundPositionX;
-    var bgPosY = computed.backgroundPositionY;
+    // no wallpaper image on shards: keep the hero's dark panel look only
 
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
@@ -264,9 +260,8 @@
         shard.style.top = y + "px";
         shard.style.width = w + "px";
         shard.style.height = h + "px";
-        shard.style.backgroundImage = bgImage;
-        shard.style.backgroundSize = bgSize;
-        shard.style.backgroundPosition = "calc(" + bgPosX + " - " + x + "px) calc(" + bgPosY + " - " + y + "px)";
+        shard.style.backgroundImage = "none";
+        shard.style.background = (Math.random() > 0.5) ? "#100e1d" : "#17142a";
         // slight tint variation
         shard.style.filter = "brightness(" + (0.92 + Math.random() * 0.18).toFixed(2) + ")";
         // jagged clip
