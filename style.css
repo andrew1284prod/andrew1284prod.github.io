@@ -60,7 +60,7 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid var(--border); border-radius: 999px; box-shadow: var(--shadow-sm);
 }
 .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 800; font-size: 17px; letter-spacing: -0.03em; }
-.brand-ava { width: 38px; height: 38px; border-radius: 50%; background: var(--lav); object-fit: contain; padding: 2px; flex: none; }
+.brand-ava { width: 38px; height: 38px; border-radius: 50%; background: var(--lav); object-fit: cover; object-position: 50% 12%; flex: none; }
 .nav-links { display: flex; gap: 6px; margin: 0 auto; }
 .nav-links a { padding: 9px 16px; border-radius: 999px; font-size: 14.5px; font-weight: 600; color: var(--ink-dim); transition: background .18s, color .18s; }
 .nav-links a:hover { background: var(--lav-soft); color: var(--ink); }

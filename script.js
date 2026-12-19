@@ -164,12 +164,11 @@
 
   /* ---------- Ryo easter eggs ---------- */
   var RYO = [
-    { src: "assets/ryo/ryo-bass.png", en: "hey. i'm ryo — the bassist of this page.", ru: "привет. я рё — басистка этой страницы." },
-    { src: "assets/ryo/ryo-happy.png", en: "that riff? i wrote it. probably.", ru: "этот рифф? я написала. наверное." },
-    { src: "assets/ryo/ryo-money.png", en: "spare change? asking for a friend. (me)", ru: "мелочи не найдётся? для подруги спрашиваю. (для себя)" },
-    { src: "assets/ryo/ryo-tea.png", en: "tea first. projects later.", ru: "сначала чай. потом проекты." },
-    { src: "assets/ryo/ryo-surprise.png", en: "wait. there are TWO more of me on this page?!", ru: "стой. меня на этой странице ещё две?!" },
-    { src: "assets/ryo/ryo-sleepy.png", en: "shh. i'm practicing looking busy.", ru: "тсс. я практикуюсь выглядеть занятой." }
+    { src: "assets/ryo-real/ryo-bass.png", en: "hey. i'm ryo — the bassist of this page.", ru: "привет. я рё — басистка этой страницы." },
+    { src: "assets/ryo-real/ryo-happy.png", en: "shh. secret stash of riffs in here.", ru: "тсс. тут секретный запас риффов." },
+    { src: "assets/ryo-real/ryo-tea.png", en: "tea first. projects later.", ru: "сначала чай. потом проекты." },
+    { src: "assets/ryo-real/ryo-cat.png", en: "nya. the bass goes nya now.", ru: "ня. бас теперь мяукает." },
+    { src: "assets/ryo-real/ryo-sleepy.png", en: "shh. i'm practicing looking busy.", ru: "тсс. я практикуюсь выглядеть занятой." }
   ];
   var SECRET = {
     en: "secret level unlocked: there is no money here either. hi-five for finding it.",
@@ -231,7 +230,7 @@
 
   var cardBtn = document.getElementById("ryoCardBtn");
   var cardImg = document.getElementById("ryoCardImg");
-  var cardIndex = 3;
+  var cardIndex = 2;
   if (cardBtn && cardImg) {
     cardBtn.addEventListener("click", function () {
       cardIndex = (cardIndex + 1) % RYO.length;
