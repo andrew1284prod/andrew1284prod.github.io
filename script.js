@@ -213,21 +213,69 @@
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reducedMotion) setInterval(advanceBuddy, 3000);
 
-  /* ---------- wallpaper release: hero art falls out to the page on first scroll ---------- */
-  var wallpaperReleased = false;
-  function releaseWallpaper(animate) {
-    if (wallpaperReleased) return;
-    wallpaperReleased = true;
-    if (animate && !reducedMotion) {
-      document.body.classList.add("hero-stretch");
-      setTimeout(function () { document.body.classList.remove("hero-stretch"); }, 700);
+  /* ---------- scroll-scrubbed wallpaper release (fully reversible) ---------- */
+  var heroEl = document.querySelector(".hero");
+  var tearEl = document.querySelector(".hero-tear");
+  var pageWallpaperEl = document.querySelector(".wallpaper");
+  var SCROLL_RANGE = 420;
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function smooth(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+
+  function applyScrollFx() {
+    if (!heroEl) return;
+    var y = window.scrollY || 0;
+    if (reducedMotion) {
+      var flowR = y > 50 ? 1 : 0;
+      heroEl.style.transform = "";
+      heroEl.style.clipPath = "";
+      heroEl.style.setProperty("--hero-art-fade", flowR);
+      if (pageWallpaperEl) pageWallpaperEl.style.opacity = flowR;
+      if (tearEl) tearEl.style.opacity = 0;
+      return;
     }
-    document.body.classList.add("wallpaper-released");
+    var p = clamp01(y / SCROLL_RANGE);
+    var stretchP = smooth(p / 0.55);
+    var tearP = clamp01((p - 0.55) / 0.25);
+    var flowP = smooth((p - 0.78) / 0.22);
+    var scaleY;
+    if (p < 0.55) {
+      scaleY = 1 + 0.18 * stretchP;
+    } else if (p < 0.8) {
+      scaleY = 1.18 - 0.21 * tearP;
+    } else {
+      scaleY = 0.97 + 0.03 * smooth((p - 0.8) / 0.2);
+    }
+    heroEl.style.transform = p === 0 ? "" : "scale(1," + scaleY.toFixed(4) + ")";
+    heroEl.style.clipPath = "";
+    heroEl.style.setProperty("--hero-art-fade", flowP.toFixed(3));
+    if (pageWallpaperEl) pageWallpaperEl.style.opacity = flowP.toFixed(3);
+    if (tearEl) {
+      tearEl.style.top = (heroEl.offsetTop + heroEl.offsetHeight - 18) + "px";
+      if (tearP <= 0) {
+        // the pulled-down pinch tip growing out of the hero's bottom edge
+        tearEl.style.opacity = (stretchP * 0.95).toFixed(3);
+        tearEl.style.transform = "translateX(-50%) scaleY(" + (0.35 + 0.85 * stretchP).toFixed(3) + ")";
+      } else if (tearP < 1) {
+        // torn piece flies away while the hero snaps back
+        tearEl.style.opacity = (1 - tearP * 0.55).toFixed(3);
+        tearEl.style.transform = "translateX(-50%) translateY(" + (tearP * 180).toFixed(1) + "px) rotate(" + (tearP * 11).toFixed(1) + "deg) scaleY(" + (1.2 - tearP * 0.2).toFixed(3) + ")";
+      } else {
+        tearEl.style.opacity = 0;
+      }
+    }
   }
-  window.addEventListener("scroll", function () {
-    if (window.scrollY > 50) releaseWallpaper(true);
-  }, { passive: true });
-  if (window.scrollY > 50) releaseWallpaper(false);
+
+  var scrollTicking = false;
+  function onScrollFx() {
+    if (!scrollTicking) {
+      scrollTicking = true;
+      requestAnimationFrame(function () { applyScrollFx(); scrollTicking = false; });
+    }
+  }
+  window.addEventListener("scroll", onScrollFx, { passive: true });
+  window.addEventListener("resize", onScrollFx);
+  applyScrollFx();
 
   /* ---------- scroll reveal ---------- */
   if ("IntersectionObserver" in window) {
