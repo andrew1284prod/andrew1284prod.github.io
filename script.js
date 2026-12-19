@@ -206,7 +206,10 @@
   var crackEl = document.querySelector(".hero-crack");
   var heroArtEl = document.querySelector(".hero-art");
   var pageWallpaperEl = document.querySelector(".wallpaper");
-  var SCROLL_RANGE = (window.innerHeight || 800) * 1.25;
+  var viewportH = window.innerHeight || 800;
+  var SCROLL_RANGE = viewportH * 1.25;
+  var docH = (document.documentElement && document.documentElement.scrollHeight) || 0;
+  if (docH - viewportH > SCROLL_RANGE) SCROLL_RANGE = docH - viewportH + 50;
   var HOLD = 0.4, CRACK = 0.55, TEAR = 0.7;
   var TEAR_CLIP = "polygon(0 0, 100% 0, 100% 71.5%, 0% 71.5%)";
   var cutSticky = false;
@@ -219,7 +222,7 @@
     var y = window.scrollY || 0;
     if (y <= 0) cutSticky = false;
     var p = clamp01(y / SCROLL_RANGE);
-    if (y > 0 && p >= TEAR) cutSticky = true;
+    if (y > 0 && p >= 1) cutSticky = true;
     var cut = cutSticky;
     if (reducedMotion) {
       cut = y > 50;
@@ -240,7 +243,10 @@
     var tearP = clamp01((p - CRACK) / (TEAR - CRACK));
     if (crackEl) crackEl.style.opacity = cut ? "1" : crackP.toFixed(3);
     if (tearEl) {
-      if (tearP < 1) {
+      if (cut) {
+        tearEl.style.opacity = "0";
+        tearEl.style.transform = "none";
+      } else if (tearP < 1) {
         tearEl.style.opacity = tearP.toFixed(3);
         tearEl.style.transform = "none";
       } else {

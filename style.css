@@ -63,11 +63,11 @@ body.wallpaper-on .hero-art { display: block; }
   background: linear-gradient(100deg, rgba(9, 8, 24, 0.74), rgba(9, 8, 24, 0.52) 55%, rgba(9, 8, 24, 0.76));
 }
 .hero-crack {
-  position: absolute; left: 4%; right: 4%; top: calc(72% - 11px); height: 22px; width: 92%;
+  position: absolute; left: 4%; right: 4%; top: calc(71.5% - 11px); height: 22px; width: 92%;
   z-index: 4; pointer-events: none; opacity: 0;
 }
 .hero-tear {
-  position: absolute; left: 0; right: 0; top: calc(72% - 11px); height: 26%;
+  position: absolute; left: 0; right: 0; top: calc(71.5% - 11px); height: 26%;
   z-index: 4; pointer-events: none; opacity: 0;
   background: url("assets/ryo-real/wallpaper.jpg") center / cover no-repeat;
   clip-path: polygon(0 26%, 9% 18%, 18% 28%, 27% 16%, 36% 26%, 45% 14%, 54% 27%, 63% 15%, 72% 26%, 81% 13%, 91% 24%, 100% 16%, 100% 100%, 0% 100%);
