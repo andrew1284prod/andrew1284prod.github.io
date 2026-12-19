@@ -220,7 +220,16 @@
     if (!heroPanel || exploded) return;
     exploded = true;
     heroPanel.classList.add("shattering");
+    var heroW = heroPanel.offsetWidth;
+    var heroH = heroPanel.offsetHeight;
+    var computed = getComputedStyle(heroPanel);
+    // keep dark hero look but drop the wallpaper photo layer
+    var bgImage = "linear-gradient(100deg, rgba(9, 8, 24, 0.84), rgba(9, 8, 24, 0.72) 55%, rgba(9, 8, 24, 0.86)), radial-gradient(560px 300px at 12% 0%, rgba(139, 124, 245, .38), transparent 65%), radial-gradient(520px 300px at 88% 8%, rgba(255, 143, 195, .22), transparent 65%), linear-gradient(180deg, #100e1d, #100e1d)";
+    var bgSize = "cover, auto, auto, auto";
+    var bgPos = "center, center, center, center";
+    // freeze the hero look, then hide original content (shards will show it)
     heroPanel.style.backgroundImage = "none";
+    heroPanel.style.backgroundColor = "transparent";
     if (reducedMotion) {
       document.body.classList.add("wallpaper-revealed");
       heroPanel.classList.add("hero-gone");
@@ -228,13 +237,10 @@
       return;
     }
 
-    // hide content but keep panel box for measurement
     var kids = Array.prototype.slice.call(heroPanel.children);
-    kids.forEach(function (k) { k.classList.add("hero-content-fade"); });
+    var heroSnapshot = heroPanel.innerHTML;
+    kids.forEach(function (k) { k.style.visibility = "hidden"; });
 
-    var rect = heroPanel.getBoundingClientRect();
-    var heroW = heroPanel.offsetWidth;
-    var heroH = heroPanel.offsetHeight;
     var host = document.createElement("div");
     host.style.position = "absolute";
     host.style.inset = "0";
@@ -246,31 +252,44 @@
     var cols = 7, rows = 5;
     var shardW = heroW / cols;
     var shardH = heroH / rows;
-    // no wallpaper image on shards: keep the hero's dark panel look only
 
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
-        var shard = document.createElement("div");
-        shard.className = "hero-shard";
         var x = c * shardW;
         var y = r * shardH;
-        var w = shardW + 1;
-        var h = shardH + 1;
+        var w = shardW + 1.5;
+        var h = shardH + 1.5;
+
+        var shard = document.createElement("div");
+        shard.className = "hero-shard";
         shard.style.left = x + "px";
         shard.style.top = y + "px";
         shard.style.width = w + "px";
         shard.style.height = h + "px";
-        shard.style.backgroundImage = "none";
-        shard.style.background = (Math.random() > 0.5) ? "#100e1d" : "#17142a";
-        // slight tint variation
-        shard.style.filter = "brightness(" + (0.92 + Math.random() * 0.18).toFixed(2) + ")";
-        // jagged clip
-        var j = function () { return (Math.random() * 18 - 9).toFixed(1); };
+        shard.style.overflow = "hidden";
+        shard.style.backgroundImage = bgImage;
+        shard.style.backgroundSize = bgSize;
+        shard.style.backgroundPosition = bgPos;
+
+        // inner slice: full hero content shifted so this shard shows the right piece
+        var inner = document.createElement("div");
+        inner.style.position = "absolute";
+        inner.style.left = (-x) + "px";
+        inner.style.top = (-y) + "px";
+        inner.style.width = heroW + "px";
+        inner.style.height = heroH + "px";
+        inner.style.pointerEvents = "none";
+        inner.innerHTML = heroSnapshot;
+        // avoid duplicate IDs in clones
+        inner.querySelectorAll("[id]").forEach(function (n) { n.removeAttribute("id"); });
+        shard.appendChild(inner);
+
+        // jagged edges
         shard.style.clipPath = "polygon(" +
-          Math.max(0, 4 + Math.random()*10).toFixed(1) + "% " + Math.max(0, 4 + Math.random()*10).toFixed(1) + "%," +
-          (100 - Math.random()*10).toFixed(1) + "% " + Math.max(0, Math.random()*10).toFixed(1) + "%," +
-          (100 - Math.random()*10).toFixed(1) + "% " + (100 - Math.random()*10).toFixed(1) + "%," +
-          Math.max(0, Math.random()*10).toFixed(1) + "% " + (100 - Math.random()*10).toFixed(1) + "%)";
+          Math.max(0, 3 + Math.random()*12).toFixed(1) + "% " + Math.max(0, 3 + Math.random()*12).toFixed(1) + "%," +
+          (100 - Math.random()*12).toFixed(1) + "% " + Math.max(0, Math.random()*12).toFixed(1) + "%," +
+          (100 - Math.random()*12).toFixed(1) + "% " + (100 - Math.random()*12).toFixed(1) + "%," +
+          Math.max(0, Math.random()*12).toFixed(1) + "% " + (100 - Math.random()*12).toFixed(1) + "%)";
         host.appendChild(shard);
       }
     }
