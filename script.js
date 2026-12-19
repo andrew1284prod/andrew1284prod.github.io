@@ -18,7 +18,6 @@
     });
     if (langToggle) langToggle.textContent = lang === "ru" ? "EN" : "RU";
     renderRepos();
-    updateRyoSpeech();
   }
 
   if (langToggle) {
@@ -179,103 +178,189 @@
 
   /* ---------- Ryo easter eggs ---------- */
   var RYO = [
-    { src: "assets/ryo-real/ryo-bass.png", en: "hey. i'm ryo — the bassist of this page.", ru: "привет. я рё — басистка этой страницы." },
-    { src: "assets/ryo-real/ryo-happy.png", en: "shh. secret stash of riffs in here.", ru: "тсс. тут секретный запас риффов." },
-    { src: "assets/ryo-real/ryo-tea.png", en: "tea first. projects later.", ru: "сначала чай. потом проекты." },
-    { src: "assets/ryo-real/ryo-cat.png", en: "nya. the bass goes nya now.", ru: "ня. бас теперь мяукает." },
-    { src: "assets/ryo-real/ryo-sleepy.png", en: "shh. i'm practicing looking busy.", ru: "тсс. я практикуюсь выглядеть занятой." }
+    "assets/ryo-real/ryo-bass.png",
+    "assets/ryo-real/ryo-happy.png",
+    "assets/ryo-real/ryo-tea.png",
+    "assets/ryo-real/ryo-cat.png",
+    "assets/ryo-real/ryo-sleepy.png"
   ];
   var buddyImg = document.getElementById("ryoBuddyImg");
-  var buddySpeech = document.getElementById("ryoSpeech");
   var buddyIndex = 0;
   var BUDDY_ANIMS = ["ryo-anim-pop", "ryo-anim-flip", "ryo-anim-bounce", "ryo-anim-wiggle"];
 
-  function updateRyoSpeech() {
-    if (buddySpeech) buddySpeech.textContent = RYO[buddyIndex][lang];
-  }
-
   function advanceBuddy() {
     buddyIndex = (buddyIndex + 1) % RYO.length;
-    if (buddyImg) {
-      buddyImg.src = RYO[buddyIndex].src;
-      BUDDY_ANIMS.forEach(function (c) { buddyImg.classList.remove(c); });
-      void buddyImg.offsetWidth;
-      buddyImg.classList.add(BUDDY_ANIMS[buddyIndex % BUDDY_ANIMS.length]);
-    }
-    updateRyoSpeech();
-    if (buddySpeech) {
-      buddySpeech.classList.remove("speech-pop");
-      void buddySpeech.offsetWidth;
-      buddySpeech.classList.add("speech-pop");
-    }
+    if (!buddyImg) return;
+    buddyImg.src = RYO[buddyIndex];
+    BUDDY_ANIMS.forEach(function (c) { buddyImg.classList.remove(c); });
+    void buddyImg.offsetWidth;
+    buddyImg.classList.add(BUDDY_ANIMS[buddyIndex % BUDDY_ANIMS.length]);
   }
 
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reducedMotion) setInterval(advanceBuddy, 3000);
 
-  /* ---------- scroll-scrubbed wallpaper release (fully reversible) ---------- */
-  var heroEl = document.querySelector(".hero");
-  var tearEl = document.querySelector(".hero-tear");
-  var pageWallpaperEl = document.querySelector(".wallpaper");
-  var SCROLL_RANGE = 420;
+  /* ---------- hero "learn more" explosion ---------- */
+  var learnMoreBtn = document.getElementById("learnMoreBtn");
+  var afterHero = document.getElementById("afterHero");
+  var heroZone = document.querySelector(".hero-zone");
+  var heroPanel = document.querySelector(".hero");
+  var exploded = false;
 
-  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
-  function smooth(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+  function revealAfterHero() {
+    if (afterHero) {
+      afterHero.classList.remove("hidden-until-boom");
+      // force reflow then reveal
+      void afterHero.offsetWidth;
+      afterHero.classList.add("revealed");
+    }
+  }
 
-  function applyScrollFx() {
-    if (!heroEl) return;
-    var y = window.scrollY || 0;
+  function shatterHero() {
+    if (!heroPanel || exploded) return;
+    exploded = true;
+    heroPanel.classList.add("shattering");
     if (reducedMotion) {
-      var flowR = y > 50 ? 1 : 0;
-      heroEl.style.transform = "";
-      heroEl.style.clipPath = "";
-      heroEl.style.setProperty("--hero-art-fade", flowR);
-      if (pageWallpaperEl) pageWallpaperEl.style.opacity = flowR;
-      if (tearEl) tearEl.style.opacity = 0;
+      document.body.classList.add("wallpaper-revealed");
+      heroPanel.classList.add("hero-gone");
+      revealAfterHero();
       return;
     }
-    var p = clamp01(y / SCROLL_RANGE);
-    var stretchP = smooth(p / 0.55);
-    var tearP = clamp01((p - 0.55) / 0.25);
-    var flowP = smooth((p - 0.78) / 0.22);
-    var scaleY;
-    if (p < 0.55) {
-      scaleY = 1 + 0.18 * stretchP;
-    } else if (p < 0.8) {
-      scaleY = 1.18 - 0.21 * tearP;
-    } else {
-      scaleY = 0.97 + 0.03 * smooth((p - 0.8) / 0.2);
-    }
-    heroEl.style.transform = p === 0 ? "" : "scale(1," + scaleY.toFixed(4) + ")";
-    heroEl.style.clipPath = "";
-    heroEl.style.setProperty("--hero-art-fade", flowP.toFixed(3));
-    if (pageWallpaperEl) pageWallpaperEl.style.opacity = flowP.toFixed(3);
-    if (tearEl) {
-      tearEl.style.top = (heroEl.offsetTop + heroEl.offsetHeight - 18) + "px";
-      if (tearP <= 0) {
-        // the pulled-down pinch tip growing out of the hero's bottom edge
-        tearEl.style.opacity = (stretchP * 0.95).toFixed(3);
-        tearEl.style.transform = "translateX(-50%) scaleY(" + (0.35 + 0.85 * stretchP).toFixed(3) + ")";
-      } else if (tearP < 1) {
-        // torn piece flies away while the hero snaps back
-        tearEl.style.opacity = (1 - tearP * 0.55).toFixed(3);
-        tearEl.style.transform = "translateX(-50%) translateY(" + (tearP * 180).toFixed(1) + "px) rotate(" + (tearP * 11).toFixed(1) + "deg) scaleY(" + (1.2 - tearP * 0.2).toFixed(3) + ")";
-      } else {
-        tearEl.style.opacity = 0;
+
+    // hide content but keep panel box for measurement
+    var kids = Array.prototype.slice.call(heroPanel.children);
+    kids.forEach(function (k) { k.classList.add("hero-content-fade"); });
+
+    var rect = heroPanel.getBoundingClientRect();
+    var heroW = heroPanel.offsetWidth;
+    var heroH = heroPanel.offsetHeight;
+    var host = document.createElement("div");
+    host.style.position = "absolute";
+    host.style.inset = "0";
+    host.style.zIndex = "30";
+    host.style.pointerEvents = "none";
+    host.style.overflow = "visible";
+    heroPanel.appendChild(host);
+
+    var cols = 7, rows = 5;
+    var shardW = heroW / cols;
+    var shardH = heroH / rows;
+    var computed = getComputedStyle(heroPanel);
+    var bgImage = computed.backgroundImage;
+    // lock background to hero pixel box so each shard lines up
+    var bgSize = heroW + "px " + heroH + "px";
+    var bgPosX = computed.backgroundPositionX;
+    var bgPosY = computed.backgroundPositionY;
+
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        var shard = document.createElement("div");
+        shard.className = "hero-shard";
+        var x = c * shardW;
+        var y = r * shardH;
+        var w = shardW + 1;
+        var h = shardH + 1;
+        shard.style.left = x + "px";
+        shard.style.top = y + "px";
+        shard.style.width = w + "px";
+        shard.style.height = h + "px";
+        shard.style.backgroundImage = bgImage;
+        shard.style.backgroundSize = bgSize;
+        shard.style.backgroundPosition = "calc(" + bgPosX + " - " + x + "px) calc(" + bgPosY + " - " + y + "px)";
+        // slight tint variation
+        shard.style.filter = "brightness(" + (0.92 + Math.random() * 0.18).toFixed(2) + ")";
+        // jagged clip
+        var j = function () { return (Math.random() * 18 - 9).toFixed(1); };
+        shard.style.clipPath = "polygon(" +
+          Math.max(0, 4 + Math.random()*10).toFixed(1) + "% " + Math.max(0, 4 + Math.random()*10).toFixed(1) + "%," +
+          (100 - Math.random()*10).toFixed(1) + "% " + Math.max(0, Math.random()*10).toFixed(1) + "%," +
+          (100 - Math.random()*10).toFixed(1) + "% " + (100 - Math.random()*10).toFixed(1) + "%," +
+          Math.max(0, Math.random()*10).toFixed(1) + "% " + (100 - Math.random()*10).toFixed(1) + "%)";
+        host.appendChild(shard);
       }
     }
+
+    // reveal wallpaper (page background)
+    document.body.classList.add("wallpaper-revealed");
+
+    // explode on next frame
+    requestAnimationFrame(function () {
+      var shards = host.querySelectorAll(".hero-shard");
+      for (var i = 0; i < shards.length; i++) {
+        (function (sh, idx) {
+          var sr = Math.floor(idx / cols);
+          var sc = idx % cols;
+          var cx = (cols - 1) / 2;
+          var cy = (rows - 1) / 2;
+          var dx = (sc - cx) + (Math.random() - 0.5) * 1.2;
+          var dy = (sr - cy) + (Math.random() - 0.5) * 1.2;
+          var dist = 180 + Math.random() * 260;
+          var tx = dx * dist;
+          var ty = dy * dist - (40 + Math.random() * 120);
+          var rot = (Math.random() - 0.5) * 120;
+          var delay = Math.random() * 120;
+          sh.style.transitionDelay = delay.toFixed(0) + "ms";
+          requestAnimationFrame(function () {
+            sh.style.transform = "translate(" + tx.toFixed(0) + "px," + ty.toFixed(0) + "px) rotate(" + rot.toFixed(1) + "deg) scale(" + (0.7 + Math.random()*0.25).toFixed(2) + ")";
+            sh.classList.add("boom");
+          });
+        })(shards[i], i);
+      }
+    });
+
+    // after explosion: hide hero, show content
+    setTimeout(function () {
+      heroPanel.classList.add("hero-gone");
+      if (heroZone) {
+        heroZone.style.minHeight = "0";
+        heroZone.style.paddingTop = "18px";
+      }
+      revealAfterHero();
+      // scroll a bit to reveal content naturally
+      var about = document.getElementById("about");
+      if (about) {
+        var top = about.getBoundingClientRect().top + window.scrollY - 100;
+        window.scrollTo({ top: Math.max(0, top - 40), behavior: "smooth" });
+      }
+    }, 1050);
   }
 
-  var scrollTicking = false;
-  function onScrollFx() {
-    if (!scrollTicking) {
-      scrollTicking = true;
-      requestAnimationFrame(function () { applyScrollFx(); scrollTicking = false; });
-    }
+  if (learnMoreBtn) {
+    learnMoreBtn.addEventListener("click", function () {
+      if (exploded) return;
+      learnMoreBtn.classList.add("leaving");
+      setTimeout(shatterHero, 420);
+    });
   }
-  window.addEventListener("scroll", onScrollFx, { passive: true });
-  window.addEventListener("resize", onScrollFx);
-  applyScrollFx();
+
+  // nav/anchor links should not lead to hidden content
+  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      var id = a.getAttribute("href");
+      if (!id || id === "#top") return;
+      if (exploded) return;
+      // reveal content immediately (no explosion) so the anchor works
+      e.preventDefault();
+      document.body.classList.add("wallpaper-revealed");
+      heroPanel.classList.add("hero-gone");
+      exploded = true;
+      revealAfterHero();
+      var target = document.querySelector(id);
+      if (target) target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    });
+  });
+
+  // if user lands mid-page (anchor), skip animation
+  if (location.hash && location.hash !== "#top") {
+    // don't auto-explode; just show content
+    // (user may want to see the hero)
+  }
+
+  // Make sure afterHero is visible by default only after we decide; keep it visible for no-JS? 
+  // We'll reveal it by default if JS didn't run? No-JS would miss this; but site already relies on JS.
+  // Keep content visible initially (progressive enhancement) — we'll only hide if we want the "reveal after" effect.
+  // The user asked: "потом уже появляется следующая инфа на странице" so hide until boom.
+  if (afterHero) afterHero.classList.add("hidden-until-boom");
 
   /* ---------- scroll reveal ---------- */
   if ("IntersectionObserver" in window) {

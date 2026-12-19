@@ -42,30 +42,18 @@ body {
   transition: background .35s, color .35s;
   overflow-x: hidden;
 }
-/* Wallpaper layer (default on; scroll-scrubbed from the hero into the page) */
+/* Wallpaper layer (default on; revealed after hero explosion) */
 .wallpaper { display: none; }
 body.wallpaper-on .wallpaper {
   display: block; position: fixed; inset: 0; z-index: -1; opacity: 0;
+  transition: opacity 900ms ease;
   background: url("assets/ryo-real/wallpaper.jpg") 30% 45% / cover no-repeat;
-}
-body.wallpaper-on .hero::after {
-  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
-  background: var(--hero-bg); opacity: var(--hero-art-fade, 0);
-}
-.hero-tear {
-  position: absolute; left: 50%; top: 0; width: min(340px, 52%); height: 118px; z-index: 6;
-  pointer-events: none; opacity: 0; transform: translateX(-50%);
-  background:
-    radial-gradient(240px 96px at 50% 0%, rgba(139, 124, 245, 0.55), transparent 70%),
-    linear-gradient(180deg, #262142 0%, #100e1d 78%);
-  transform-origin: top center;
-  clip-path: polygon(14% 0, 86% 0, 100% 36%, 80% 80%, 54% 100%, 30% 88%, 3% 52%);
-  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.45));
 }
 body.wallpaper-on .wallpaper::after {
   content: ""; position: absolute; inset: 0;
   background: color-mix(in srgb, var(--bg) 86%, transparent);
 }
+body.wallpaper-on.wallpaper-revealed .wallpaper { opacity: 1; }
 body.wallpaper-on .hero {
   background-image:
     linear-gradient(100deg, rgba(9, 8, 24, 0.74), rgba(9, 8, 24, 0.52) 55%, rgba(9, 8, 24, 0.76)),
@@ -123,15 +111,30 @@ a { color: inherit; text-decoration: none; }
 .btn-white:hover { background: var(--lav); transform: translateY(-2px); }
 .btn-outline-light { border: 1.5px solid rgba(255, 255, 255, 0.35); color: #fff; background: transparent; }
 .btn-outline-light:hover { border-color: #fff; transform: translateY(-2px); }
+.btn-ghost-light { border: 1.5px dashed rgba(255, 255, 255, 0.35); color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.04); cursor: pointer; }
+.btn-ghost-light:hover { border-color: #fff; background: rgba(255,255,255,0.1); transform: translateY(-2px); }
+.btn-ghost-light.leaving { opacity: 0; transform: translateY(6px) scale(.96); pointer-events: none; }
 
 /* ---------- hero (dark panel) ---------- */
 .hero-zone { position: relative; padding: 18px 16px 0; }
 .hero {
-  position: relative; max-width: 1280px; margin: 0 auto;
+  position: relative; max-width: 1280px; margin: 0 auto; overflow: visible;
   border-radius: 36px; background: var(--hero-bg); color: #fff;
   padding: 110px 32px 130px; text-align: center;
-  transform-origin: top center; will-change: transform, clip-path;
+  transform-origin: top center;
 }
+.hero.shattering { pointer-events: none; }
+.hero.shard-host { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.hero-shard {
+  position: absolute; border-radius: 3px;
+  background-color: #100e1d;
+  will-change: transform, opacity;
+  transition: transform 1000ms cubic-bezier(.16,.84,.24,1), opacity 900ms ease;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.28);
+}
+.hero-shard.boom { opacity: 0; }
+.hero-content-fade { opacity: 0; transition: opacity 260ms ease; }
+.hero-gone { display: none !important; }
 .hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5; border-radius: inherit;
   background-image:
@@ -172,14 +175,6 @@ a { color: inherit; text-decoration: none; }
 @keyframes ryoFlip { 0% { transform: rotateY(88deg) scale(.9); opacity: .3; } 100% { transform: rotateY(0) scale(1); opacity: 1; } }
 @keyframes ryoBounce { 0% { transform: translateY(16px) scale(.92); opacity: .4; } 45% { transform: translateY(-14px) scale(1.04); opacity: 1; } 70% { transform: translateY(3px); } 100% { transform: translateY(0); } }
 @keyframes ryoWiggle { 0% { transform: rotate(-5deg); } 30% { transform: rotate(4deg) scale(1.05); } 55% { transform: rotate(-3deg); } 80% { transform: rotate(2deg); } 100% { transform: rotate(0); } }
-.ryo-speech {
-  position: absolute; right: 82%; bottom: 72%; width: max-content; max-width: 270px;
-  background: #fff; color: #15122b; padding: 12px 18px; border-radius: 20px 20px 6px 20px;
-  font-size: 14.5px; font-weight: 600; line-height: 1.35; text-align: left;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
-}
-.ryo-speech.speech-pop { animation: speechIn .35s ease; }
-@keyframes speechIn { from { opacity: 0; transform: translateY(6px) scale(.94); } to { opacity: 1; transform: none; } }
 
 /* ---------- marquee ---------- */
 .marquee {
@@ -317,6 +312,10 @@ a.repo-name:hover { color: var(--purple-deep); }
 .link-row:hover .link-arrow { background: #fff; color: var(--purple-deep); transform: rotate(45deg); }
 
 /* ---------- footer ---------- */
+.after-hero { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+.after-hero.revealed { opacity: 1; transform: none; }
+.after-hero.hidden-until-boom { display: none; }
+
 .footer { margin-top: 120px; background: var(--hero-bg); color: #fff; border-radius: 40px 40px 0 0; overflow: hidden; }
 .footer-inner { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; padding-top: 52px; padding-bottom: 28px; flex-wrap: wrap; }
 .brand-footer { color: #fff; }
@@ -351,7 +350,6 @@ a.repo-name:hover { color: var(--purple-deep); }
   .repo-grid { grid-template-columns: 1fr; }
   .section-head { flex-direction: column; align-items: flex-start; }
   .ryo-buddy { width: 118px; right: 18px; }
-  .ryo-speech { right: 78%; max-width: 220px; }
 }
 @media (max-width: 720px) {
   .nav-links { display: none; }
