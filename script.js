@@ -18,6 +18,7 @@
     });
     if (langToggle) langToggle.textContent = lang === "ru" ? "EN" : "RU";
     renderRepos();
+    updateRyoSpeech();
   }
 
   if (langToggle) {
@@ -28,11 +29,11 @@
     });
   }
 
-  /* ---------- theme ---------- */
+  /* ---------- theme (light by default, like the reference) ---------- */
   var savedTheme = localStorage.getItem("ab-theme");
   if (savedTheme) {
     document.documentElement.dataset.theme = savedTheme;
-  } else if (window.matchMedia("(prefers-color-scheme: light)").matches) {
+  } else {
     document.documentElement.dataset.theme = "light";
   }
   var themeToggle = document.getElementById("themeToggle");
@@ -49,20 +50,25 @@
   }
 
   var LANG_COLORS = {
-    Kotlin: "#7f52ff", Python: "#ffd343", Java: "#e76f00",
-    HTML: "#e34c26", CSS: "#663399", JavaScript: "#f1e05a", TypeScript: "#3178c6"
+    Kotlin: "#7f52ff", Python: "#e8a81c", Java: "#e76f00",
+    HTML: "#e34c26", CSS: "#663399", JavaScript: "#b8a400", TypeScript: "#3178c6"
   };
 
   /* ---------- projects: rendered from the live GitHub API ---------- */
   function renderRepos() {
     if (!repoGrid || !reposCache) return;
     repoGrid.textContent = "";
-    reposCache.forEach(function (repo) {
+    reposCache.forEach(function (repo, index) {
       var card = document.createElement("article");
-      card.className = "repo-card";
+      card.className = "repo-card tint-" + (index % 5);
 
       var head = document.createElement("div");
       head.className = "repo-head";
+      var ico = document.createElement("span");
+      ico.className = "repo-ico";
+      ico.setAttribute("aria-hidden", "true");
+      ico.textContent = (repo.name || "?").charAt(0).toUpperCase();
+      head.appendChild(ico);
       var nameLink = document.createElement("a");
       nameLink.className = "repo-name";
       nameLink.href = repo.html_url || "#";
@@ -87,26 +93,24 @@
 
       var meta = document.createElement("div");
       meta.className = "repo-meta";
+      function chip(text) {
+        var el = document.createElement("span");
+        el.className = "chip-meta";
+        el.textContent = text;
+        return el;
+      }
       if (repo.language) {
-        var langEl = document.createElement("span");
-        langEl.className = "repo-lang";
+        var langEl = chip("");
         var dot = document.createElement("span");
         dot.className = "lang-dot";
-        dot.style.setProperty("--d", LANG_COLORS[repo.language] || "#8aa394");
+        dot.style.setProperty("--d", LANG_COLORS[repo.language] || "#8a86a8");
         langEl.appendChild(dot);
         langEl.appendChild(document.createTextNode(repo.language));
         meta.appendChild(langEl);
       }
-      var stars = document.createElement("span");
-      stars.textContent = "★ " + formatCompact(repo.stargazers_count || 0);
-      meta.appendChild(stars);
-      var forks = document.createElement("span");
-      forks.textContent = "⑂ " + formatCompact(repo.forks_count || 0);
-      meta.appendChild(forks);
-      var updated = document.createElement("span");
-      updated.className = "repo-date";
-      updated.textContent = (repo.updated_at || "").slice(0, 10);
-      meta.appendChild(updated);
+      meta.appendChild(chip("★ " + formatCompact(repo.stargazers_count || 0)));
+      meta.appendChild(chip("⑂ " + formatCompact(repo.forks_count || 0)));
+      meta.appendChild(chip((lang === "ru" ? "обновлён " : "updated ") + (repo.updated_at || "").slice(0, 10)));
       if (repo.homepage) {
         var site = document.createElement("a");
         site.className = "repo-site";
@@ -153,10 +157,91 @@
   fetch("https://api.github.com/repos/" + USER + "/andrew-bridge/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
     .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(function (rel) {
-      var el = document.getElementById("statBridgeVer");
-      if (el) el.textContent = rel.tag_name || rel.name || "—";
+      var text = rel.tag_name || rel.name || "—";
+      document.querySelectorAll("[data-bridge-ver]").forEach(function (el) { el.textContent = text; });
     })
     .catch(function () {});
+
+  /* ---------- Ryo easter eggs ---------- */
+  var RYO = [
+    { src: "assets/ryo/ryo-bass.png", en: "hey. i'm ryo — the bassist of this page.", ru: "привет. я рё — басистка этой страницы." },
+    { src: "assets/ryo/ryo-happy.png", en: "that riff? i wrote it. probably.", ru: "этот рифф? я написала. наверное." },
+    { src: "assets/ryo/ryo-money.png", en: "spare change? asking for a friend. (me)", ru: "мелочи не найдётся? для подруги спрашиваю. (для себя)" },
+    { src: "assets/ryo/ryo-tea.png", en: "tea first. projects later.", ru: "сначала чай. потом проекты." },
+    { src: "assets/ryo/ryo-surprise.png", en: "wait. there are TWO more of me on this page?!", ru: "стой. меня на этой странице ещё две?!" },
+    { src: "assets/ryo/ryo-sleepy.png", en: "shh. i'm practicing looking busy.", ru: "тсс. я практикуюсь выглядеть занятой." }
+  ];
+  var SECRET = {
+    en: "secret level unlocked: there is no money here either. hi-five for finding it.",
+    ru: "секретный уровень: денег здесь тоже нет. пять за находчивость."
+  };
+  var BASS_NOTES = [82.41, 82.41, 98.0, 110.0, 82.41, 123.47, 98.0, 196.0];
+  var audioCtx = null;
+
+  function playBassNote(step) {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      var freq = BASS_NOTES[step % BASS_NOTES.length];
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.94, t + 0.22);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.3);
+    } catch (e) { /* silent sticker, still a sticker */ }
+  }
+
+  var buddyBtn = document.getElementById("ryoBuddy");
+  var buddyImg = document.getElementById("ryoBuddyImg");
+  var buddySpeech = document.getElementById("ryoSpeech");
+  var buddyIndex = 0;
+  var buddyClicks = 0;
+
+  function updateRyoSpeech() {
+    if (!buddySpeech || buddySpeech.hidden) return;
+    buddySpeech.textContent = buddyClicks === 7 ? SECRET[lang] : RYO[buddyIndex][lang];
+  }
+
+  if (buddyBtn && buddyImg && buddySpeech) {
+    buddyBtn.addEventListener("click", function () {
+      buddyClicks += 1;
+      buddyIndex = (buddyIndex + 1) % RYO.length;
+      buddyImg.src = RYO[buddyIndex].src;
+      buddySpeech.hidden = false;
+      updateRyoSpeech();
+      buddyBtn.classList.remove("ryo-pop");
+      void buddyBtn.offsetWidth;
+      buddyBtn.classList.add("ryo-pop");
+      playBassNote(buddyClicks);
+      if (buddyClicks === 7) {
+        document.documentElement.classList.add("ryo-party");
+        setTimeout(function () { document.documentElement.classList.remove("ryo-party"); }, 1800);
+      }
+    });
+  }
+
+  var cardBtn = document.getElementById("ryoCardBtn");
+  var cardImg = document.getElementById("ryoCardImg");
+  var cardIndex = 3;
+  if (cardBtn && cardImg) {
+    cardBtn.addEventListener("click", function () {
+      cardIndex = (cardIndex + 1) % RYO.length;
+      cardImg.src = RYO[cardIndex].src;
+      cardBtn.classList.remove("ryo-pop");
+      void cardBtn.offsetWidth;
+      cardBtn.classList.add("ryo-pop");
+      playBassNote(cardIndex + 2);
+    });
+  }
 
   /* ---------- scroll reveal ---------- */
   if ("IntersectionObserver" in window) {
