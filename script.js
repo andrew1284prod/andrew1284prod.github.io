@@ -45,6 +45,21 @@
     });
   }
 
+  /* ---------- wallpaper (Ryo art background, on by default) ---------- */
+  var wallpaperToggle = document.getElementById("wallpaperToggle");
+  function applyWallpaper(on) {
+    document.body.classList.toggle("wallpaper-on", on);
+    if (wallpaperToggle) wallpaperToggle.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  applyWallpaper(localStorage.getItem("ab-wallpaper") !== "off");
+  if (wallpaperToggle) {
+    wallpaperToggle.addEventListener("click", function () {
+      var next = !document.body.classList.contains("wallpaper-on");
+      applyWallpaper(next);
+      localStorage.setItem("ab-wallpaper", next ? "on" : "off");
+    });
+  }
+
   function formatCompact(n) {
     return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
   }
